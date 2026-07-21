@@ -1,0 +1,34 @@
+# Environment
+.env
+
+# JWT Keys
+keys/*.pem
+
+# Logs
+logs/
+*.log
+
+# Uploads
+uploads/
+
+# Build
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go
+/bin/
+/dist/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# JWT Keys
+keys/*.pem

@@ -8,14 +8,13 @@ import (
 	"gorm.io/gorm"
 )
 
-func Up_1() {
+func Up_1() error {
 	database := db.GetDb()
 
 	err := database.AutoMigrate(
 		&model.City{},
 		&model.Category{},
 		&model.Listing{},
-	
 	)
 	if err != nil {
 
@@ -25,6 +24,7 @@ func Up_1() {
 	// بعد داده‌های پیش‌فرض رو اضافه کن
 	CreateCity(database)
 	CreateCategory(database)
+	return err
 }
 
 func CreateCity(database *gorm.DB) {

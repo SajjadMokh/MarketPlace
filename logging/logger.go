@@ -1,48 +1,60 @@
 package logging
 
 import (
+	"os"
+	"sync"
+
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
-	"gopkg.in/natefinch/lumberjack.v2"
-	"sync"
 )
 
 var (
-	logger *zap.SugaredLogger
-	once   sync.Once
+	logger   *zap.SugaredLogger
+	base     *zap.Logger
+	logFile  *os.File
+	once     sync.Once
 )
 
-// InitLogger مقداردهی اولیه logger را انجام می‌دهد و لاگ‌ها را در فایل می‌ریزد
 func InitLogger() {
 	once.Do(func() {
-		// تنظیم فایل لاگ
-		w := zapcore.AddSync(&lumberjack.Logger{
-			Filename:   "./logs/logs.log", // مسیر فایل لاگ
-			MaxSize:    10,               // مگابایت
-			MaxBackups: 5,
-			MaxAge:     7,                // روز
-			Compress:   true,             // فشرده‌سازی gzip
-		})
+		_ = os.MkdirAll("logs", os.ModePerm)
 
-		// کانفیگ ساده برای خروجی JSON
-		encoderCfg := zap.NewProductionEncoderConfig()
-		encoderCfg.EncodeTime = zapcore.ISO8601TimeEncoder
+		var err error
+		logFile, err = os.OpenFile("logs/logs.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+		if err != nil {
+			panic(err)
+		}
+
+		encoderConfig := zap.NewProductionEncoderConfig()
+		encoderConfig.TimeKey = "timestamp"
+		encoderConfig.EncodeTime = zapcore.ISO8601TimeEncoder
+
+		fileEncoder := zapcore.NewJSONEncoder(encoderConfig)
 
 		core := zapcore.NewCore(
-			zapcore.NewJSONEncoder(encoderCfg),
-			w,
-			zapcore.DebugLevel,
+			fileEncoder,
+			zapcore.AddSync(logFile),
+			zap.DebugLevel, // فقط فایل؛ هیچ خروجی کنسول ندارد
 		)
 
-		l := zap.New(core, zap.AddCaller(), zap.AddCallerSkip(1))
-		logger = l.Sugar()
+		base = zap.New(core, zap.AddCaller(), zap.AddStacktrace(zap.ErrorLevel))
+		logger = base.Sugar()
 	})
 }
 
-// GetLogger همیشه همان logger را برمی‌گرداند
 func GetLogger() *zap.SugaredLogger {
 	if logger == nil {
 		InitLogger()
 	}
 	return logger
+}
+
+func Sync() {
+	// ترتیب مهمه
+	if base != nil {
+		_ = base.Sync()
+	}
+	if logFile != nil {
+		_ = logFile.Close()
+	}
 }

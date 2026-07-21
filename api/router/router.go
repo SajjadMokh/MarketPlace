@@ -20,7 +20,7 @@ func SetupRoutes() *gin.Engine {
 	// API ها
 	api := r.Group("/api")
 	{
-		api.POST("/check-phone", handler.CheckPhoneHandler)
+		
 		api.POST("/send-otp", handler.SendOtpHandler)
 		api.POST("/verify-otp", handler.VerifyOtpHandler)
 		api.POST("/refresh", handler.RefreshTokenHandler)

@@ -1,8 +1,10 @@
 package db
 
 import (
+	config "MarketPlace/cofig"
 	"MarketPlace/logging"
 	"context"
+	"fmt"
 	"time"
 
 	"go.mongodb.org/mongo-driver/mongo"
@@ -12,26 +14,35 @@ import (
 var MongoClient *mongo.Client
 
 func InitMongo() error {
-	uri := "mongodb://admin:password123@localhost:27018"
-	clientOptions := options.Client().ApplyURI(uri)
+	cfg := config.App.Mongo
+
+	uri := fmt.Sprintf(
+		"mongodb://%s:%s@%s:%s",
+		cfg.User,
+		cfg.Password,
+		cfg.Host,
+		cfg.Port,
+	)
+
+	clientOptions := options.Client().
+		ApplyURI(uri).
+		SetMonitor(logging.NewMongoMonitor(logging.GetLogger()))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	// ساخت و اتصال مستقیم با mongo.Connect
 	client, err := mongo.Connect(ctx, clientOptions)
 	if err != nil {
-		logging.GetLogger().Errorw("❌ failed to connect to MongoDB", "error", err)
+		logging.GetLogger().Errorw("failed to connect to MongoDB", "error", err)
 		return err
 	}
 
-	// تست اتصال با Ping
 	if err := client.Ping(ctx, nil); err != nil {
-		logging.GetLogger().Errorw("❌ MongoDB ping failed", "error", err)
+		logging.GetLogger().Errorw("MongoDB ping failed", "error", err)
 		return err
 	}
 
-	logging.GetLogger().Infow("✅ connected to MongoDB successfully", "uri", uri)
+	logging.GetLogger().Infow("connected to MongoDB successfully", "uri", uri)
 	MongoClient = client
 	return nil
 }

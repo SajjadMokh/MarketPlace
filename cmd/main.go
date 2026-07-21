@@ -3,19 +3,26 @@ package main
 import (
 	"MarketPlace/api/router"
 	"MarketPlace/cache"
+	config "MarketPlace/cofig"
 	"MarketPlace/data/db"
 	"MarketPlace/data/db/migration"
 	"MarketPlace/logging" // اضافه شد: پکیج لاگر خودمون
 	"MarketPlace/pkg/metrics"
 	"MarketPlace/services"
+	"fmt"
 )
 
 func main() {
+
+	config.Load()
+
 	// 🚀 راه‌اندازی Logger
 	logging.InitLogger()
-	log := logging.GetLogger()
+	defer logging.Sync()
 
-	// اتصال به DB
+	log := logging.GetLogger()
+	log.Infow("application starting")
+
 	if err := db.InitDb(); err != nil {
 		log.Fatalf("❌ failed to connect to database: %v", err)
 	}
@@ -27,10 +34,10 @@ func main() {
 	cache.InitRedis()
 
 	// بار گذاری کلید ها برای  استفاده در امضا  توکن
-	if err := services.InitJWTKeys("keys/private.pem", "keys/public.pem"); err != nil {
-		log.Fatalf("❌ خطا در بارگذاری کلیدهای JWT: %v", err)
-	}
-
+	services.InitJWTKeys(
+		config.App.JWT.PrivateKey,
+		config.App.JWT.PublicKey,
+	)
 	// ثبت متریک‌ها
 	metrics.RegisterAll()
 
@@ -42,9 +49,11 @@ func main() {
 	// ثبت مسیرها
 	r := router.SetupRoutes()
 
-	log.Infow("🚀 سرور روی پورت 8080 اجرا شد")
+	addr := fmt.Sprintf("%s:%s", config.App.App.Host, config.App.App.Port)
 
-	if err := r.Run("0.0.0.0:8080"); err != nil {
-		log.Fatalf("❌ سرور نتوانست اجرا شود: %v", err)
+	log.Infow("server started", "address", addr)
+
+	if err := r.Run(addr); err != nil {
+		log.Fatalf("failed to start server: %v", err)
 	}
 }

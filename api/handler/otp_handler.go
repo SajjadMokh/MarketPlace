@@ -10,27 +10,35 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+
 func SendOtpHandler(c *gin.Context) {
-	var req PhoneRequest
+	var req OTPRequest
+
 	if err := c.ShouldBindJSON(&req); err != nil {
-		logging.GetLogger().Errorw("Error decoding phone request", "error", err)
-		c.JSON(http.StatusBadRequest, Response{Valid: false, Message: "درخواست نامعتبر"})
+		logging.GetLogger().Warnw("invalid otp request body", "error", err)
+		c.JSON(http.StatusBadRequest, Response{
+			Valid:   false,
+			Message: "درخواست نامعتبر",
+		})
 		return
 	}
 
-	logging.GetLogger().Infow("SendOtpHandler received phone", "phone", req.Phone)
-
 	if !validations.CheckIranianMobile(req.Phone) {
-		logging.GetLogger().Errorw("Mobile is not valid", "phone", req.Phone)
-		c.JSON(http.StatusBadRequest, Response{Valid: false, Message: "شماره موبایل معتبر نیست"})
+		logging.GetLogger().Warnw("invalid mobile format", "phone", req.Phone)
+		c.JSON(http.StatusBadRequest, Response{
+			Valid:   false,
+			Message: "شماره موبایل معتبر نیست",
+		})
 		return
 	}
 
 	if err := services.SendOTP(req.Phone); err != nil {
-		logging.GetLogger().Errorw("Error sending OTP", "error", err, "phone", req.Phone)
-		c.JSON(http.StatusInternalServerError, Response{Valid: false, Message: "خطا در ارسال OTP"})
+		HandleServiceError(c, err)
 		return
 	}
 
-	c.JSON(http.StatusOK, Response{Valid: true, Message: "کد OTP ارسال شد"})
+	c.JSON(http.StatusOK, Response{
+		Valid:   true,
+		Message: "کد OTP ارسال شد",
+	})
 }
