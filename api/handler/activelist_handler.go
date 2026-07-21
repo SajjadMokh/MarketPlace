@@ -1,7 +1,7 @@
 package handler
 
 import (
-	config "MarketPlace/cofig"
+	config "MarketPlace/config"
 	"MarketPlace/data/db"
 	"context"
 	"net/http"

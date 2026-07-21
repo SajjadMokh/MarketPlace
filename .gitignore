@@ -13,7 +13,6 @@ uploads/
 
 # Build
 *.exe
-*.exe~
 *.dll
 *.so
 *.dylib
@@ -29,6 +28,3 @@ uploads/
 # OS
 .DS_Store
 Thumbs.db
-
-# JWT Keys
-keys/*.pem

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	config "MarketPlace/cofig"
+	config "MarketPlace/config"
 	"MarketPlace/logging"
 
 	"github.com/redis/go-redis/v9"

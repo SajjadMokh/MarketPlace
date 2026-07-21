@@ -3,7 +3,7 @@ package main
 import (
 	"MarketPlace/api/router"
 	"MarketPlace/cache"
-	config "MarketPlace/cofig"
+	config "MarketPlace/config"
 	"MarketPlace/data/db"
 	"MarketPlace/data/db/migration"
 	"MarketPlace/logging" // اضافه شد: پکیج لاگر خودمون

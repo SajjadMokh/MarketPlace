@@ -1,7 +1,7 @@
 package db
 
 import (
-	config "MarketPlace/cofig"
+	config "MarketPlace/config"
 	"MarketPlace/logging"
 	"fmt"
 	"time"

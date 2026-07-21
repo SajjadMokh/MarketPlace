@@ -1,7 +1,7 @@
 package services
 
 import (
-	config "MarketPlace/cofig"
+	config "MarketPlace/config"
 	"MarketPlace/data/db"
 	"MarketPlace/data/model"
 	"MarketPlace/kafka"
