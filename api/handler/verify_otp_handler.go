@@ -26,7 +26,7 @@ func VerifyOtpHandler(c *gin.Context) {
 	}
 
 	if !validations.CheckIranianMobile(req.Phone) {
-		logging.GetLogger().Warnw("invalid mobile format", "phone", req.Phone)
+		logging.GetLogger().Warnw("invalid mobile format","phone", logging.MaskPhone(req.Phone))
 		c.JSON(http.StatusBadRequest, Response{
 			Valid:   false,
 			Message: "شماره موبایل معتبر نیست",
@@ -36,7 +36,7 @@ func VerifyOtpHandler(c *gin.Context) {
 	}
 
 	if req.OTP == "" {
-		logging.GetLogger().Warnw("empty otp submitted", "phone", req.Phone)
+		logging.GetLogger().Warnw("empty otp submitted", "phone", logging.MaskPhone(req.Phone))
 		c.JSON(http.StatusBadRequest, Response{
 			Valid:   false,
 			Message: "کد تایید الزامی است",
@@ -54,7 +54,7 @@ func VerifyOtpHandler(c *gin.Context) {
 	role := services.UserRole(req.Phone)
 
 	if _, err := services.UpdateOrCreateUser(req.Phone, role); err != nil {
-		logging.GetLogger().Errorw("error creating or updating user", "error", err, "phone", req.Phone)
+		logging.GetLogger().Errorw("error creating or updating user", "error", err,"phone", logging.MaskPhone(req.Phone))
 		HandleServiceError(c, fmt.Errorf("%w: %v", services.ErrUserSave, err))
 		metrics.LoginAttempts.WithLabelValues("fail").Inc()
 		return
@@ -62,7 +62,7 @@ func VerifyOtpHandler(c *gin.Context) {
 
 	user, err := services.GetUserByPhone(req.Phone)
 	if err != nil {
-		logging.GetLogger().Errorw("error fetching user after creation", "error", err, "phone", req.Phone)
+		logging.GetLogger().Errorw("error fetching user after creation", "error", err, "phone", logging.MaskPhone(req.Phone))
 		HandleServiceError(c, fmt.Errorf("%w: %v", services.ErrUserFetch, err))
 		metrics.LoginAttempts.WithLabelValues("fail").Inc()
 		return
@@ -70,7 +70,7 @@ func VerifyOtpHandler(c *gin.Context) {
 
 	accessToken, err := services.GenerateJWT(user.ID, req.Phone, role)
 	if err != nil {
-		logging.GetLogger().Errorw("error generating access token", "error", err, "phone", req.Phone)
+		logging.GetLogger().Errorw("error generating access token", "error", err, "phone", logging.MaskPhone(req.Phone))
 		HandleServiceError(c, fmt.Errorf("%w: %v", services.ErrAccessToken, err))
 		metrics.LoginAttempts.WithLabelValues("fail").Inc()
 		return
@@ -78,7 +78,7 @@ func VerifyOtpHandler(c *gin.Context) {
 
 	refreshToken, err := services.GenerateRefreshToken(req.Phone)
 	if err != nil {
-		logging.GetLogger().Errorw("error generating refresh token", "error", err, "phone", req.Phone)
+		logging.GetLogger().Errorw("error generating refresh token", "error", err, "phone", logging.MaskPhone(req.Phone))
 		HandleServiceError(c, fmt.Errorf("%w: %v", services.ErrRefreshToken, err))
 		metrics.LoginAttempts.WithLabelValues("fail").Inc()
 		return
@@ -87,7 +87,7 @@ func VerifyOtpHandler(c *gin.Context) {
 	utils.SetAuthCookie(c, accessToken, 900)
 	utils.SetRefreshCookie(c, refreshToken, 604800)
 
-	logging.GetLogger().Infow("user authenticated and tokens issued", "phone", req.Phone)
+	logging.GetLogger().Infow("user authenticated and tokens issued", "phone", logging.MaskPhone(req.Phone))
 	metrics.LoginAttempts.WithLabelValues("success").Inc()
 
 	c.JSON(http.StatusOK, Response{

@@ -14,7 +14,13 @@ func SaveUploadedFile(file multipart.File, filename string, uploadDir string) (s
 		return "", err
 	}
 
-	safeFilename := fmt.Sprintf("%d_%s", time.Now().UnixNano(), filepath.Base(filename))
+	ext := filepath.Ext(filename)
+
+	safeFilename := fmt.Sprintf(
+		"%d%s",
+		time.Now().UnixNano(),
+		ext,
+	)
 	localPath := filepath.Join(uploadDir, safeFilename)
 
 	dst, err := os.Create(localPath)

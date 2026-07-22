@@ -1,7 +1,7 @@
 package services
 
 import (
-	"errors"
+	"fmt"
 	"time"
 
 	"MarketPlace/cache"
@@ -10,22 +10,22 @@ import (
 
 // ساخت Refresh Token و ذخیره در Redis
 func GenerateRefreshToken(phone string) (string, error) {
-    token := utils.GenerateJTI() // استفاده از تابع مشترک برای UUID
-    key := "refresh:" + token    // حالا توکن می‌شه کلید، و phone می‌شه مقدار
+	token := utils.GenerateJTI() // استفاده از تابع مشترک برای UUID
+	key := "refresh:" + token    // حالا توکن می‌شه کلید، و phone می‌شه مقدار
 
-    err := cache.Client.Set(ctx, key, phone, 7*24*time.Hour).Err()
-    if err != nil {
-        return "", err
-    }
-    return token, nil
+	err := cache.Client.Set(ctx, key, phone, 7*24*time.Hour).Err()
+	if err != nil {
+		return "", err
+	}
+	return token, nil
 }
 
 // اعتبارسنجی Refresh Token از Redis
 func ValidateRefreshToken(token string) (string, error) {
-    key := "refresh:" + token
-    phone, err := cache.Client.Get(ctx, key).Result()
-    if err != nil {
-        return "", errors.New("رفرش توکن نامعتبر است")
-    }
-    return phone, nil
+	key := "refresh:" + token
+	phone, err := cache.Client.Get(ctx, key).Result()
+	if err != nil {
+		return "", fmt.Errorf("invalid refresh token: %w", err)
+	}
+	return phone, nil
 }

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"MarketPlace/logging"
 	"MarketPlace/pkg/metrics" // مسیر واقعی metrics رو بذار
 
 	"github.com/gin-gonic/gin"
@@ -26,7 +27,13 @@ func PrometheusMiddleware() gin.HandlerFunc {
 		status := c.Writer.Status() // کد وضعیت HTTP
 
 		// 📝 چاپ لاگ برای دیباگ
-		fmt.Printf("📊 Prometheus Log: path=%q method=%s status=%d duration=%.2fms\n", path, method, status, duration)
+		logging.GetLogger().Debugw(
+			"http metric recorded",
+			"path", path,
+			"method", method,
+			"status", status,
+			"duration_ms", duration*1000,
+		)
 
 		// 📊 ثبت زمان پاسخ HTTP در Prometheus
 		metrics.HttpDuration.WithLabelValues(path, method, strconv.Itoa(status)).

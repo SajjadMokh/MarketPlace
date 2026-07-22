@@ -11,7 +11,10 @@ import (
 func SetupRoutes() *gin.Engine {
 	r := gin.Default()
 
-	r.Use(middlewares.PrometheusMiddleware())
+	r.Use(
+		middlewares.LoggerMiddleware(),
+		middlewares.PrometheusMiddleware(),
+	)
 
 	// سرو کردن فایل‌های استاتیک (CSS, JS, تصاویر)
 	r.Static("/static", "./frontend")
@@ -20,7 +23,7 @@ func SetupRoutes() *gin.Engine {
 	// API ها
 	api := r.Group("/api")
 	{
-		
+
 		api.POST("/send-otp", handler.SendOtpHandler)
 		api.POST("/verify-otp", handler.VerifyOtpHandler)
 		api.POST("/refresh", handler.RefreshTokenHandler)

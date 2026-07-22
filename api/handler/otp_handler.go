@@ -24,7 +24,7 @@ func SendOtpHandler(c *gin.Context) {
 	}
 
 	if !validations.CheckIranianMobile(req.Phone) {
-		logging.GetLogger().Warnw("invalid mobile format", "phone", req.Phone)
+		logging.GetLogger().Warnw("invalid mobile format","phone", logging.MaskPhone(req.Phone))
 		c.JSON(http.StatusBadRequest, Response{
 			Valid:   false,
 			Message: "شماره موبایل معتبر نیست",

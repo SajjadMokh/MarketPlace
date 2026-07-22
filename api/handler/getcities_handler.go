@@ -11,11 +11,11 @@ import (
 func GetCities(c *gin.Context) {
 	categories, err := services.GetCity()
 	if err != nil {
-		metrics.DbCall.WithLabelValues("get_categories", "fail").Inc()
+		metrics.DbCall.WithLabelValues("get_cities", "fail").Inc()
 		HandleServiceError(c, err)
 		return
 	}
 
-	metrics.DbCall.WithLabelValues("get_categories", "success").Inc()
+	metrics.DbCall.WithLabelValues("get_cities", "success").Inc()
 	c.JSON(http.StatusOK, categories)
 }

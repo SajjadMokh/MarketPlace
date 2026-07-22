@@ -14,6 +14,7 @@ type Config struct {
 	Mongo    MongoConfig
 	Redis    RedisConfig
 	JWT      JWTConfig
+	Logger   LoggerConfig
 }
 
 type AppConfig struct {
@@ -48,6 +49,12 @@ type RedisConfig struct {
 type JWTConfig struct {
 	PrivateKey string
 	PublicKey  string
+}
+type LoggerConfig struct {
+	ServiceName string
+	Version     string
+	Environment string
+	Level       string
 }
 
 var App Config
@@ -91,6 +98,12 @@ func Load() {
 		JWT: JWTConfig{
 			PrivateKey: getEnv("JWT_PRIVATE_KEY", "keys/private.pem"),
 			PublicKey:  getEnv("JWT_PUBLIC_KEY", "keys/public.pem"),
+		},
+		Logger: LoggerConfig{
+			ServiceName: getEnv("SERVICE_NAME", "marketplace-api"),
+			Version:     getEnv("SERVICE_VERSION", "1.0.0"),
+			Environment: getEnv("APP_ENV", "development"),
+			Level:       getEnv("LOG_LEVEL", "debug"),
 		},
 	}
 }

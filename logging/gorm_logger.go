@@ -31,7 +31,7 @@ func (l *GormZapLogger) LogMode(level gormlogger.LogLevel) gormlogger.Interface 
 	newLogger := *l
 	newLogger.LogLevel = level
 	return &newLogger
-}
+}// گورم بتونه لاگ لول رو عوض بکنه
 
 func (l *GormZapLogger) Info(ctx context.Context, msg string, data ...interface{}) {
 	if l.LogLevel >= gormlogger.Info {

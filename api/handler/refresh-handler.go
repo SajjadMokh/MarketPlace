@@ -12,7 +12,7 @@ import (
 func RefreshTokenHandler(c *gin.Context) {
 	refreshToken, err := utils.GetRefreshCookie(c)
 	if err != nil || refreshToken == "" {
-		logging.GetLogger().Warnw("missing refresh token cookie", "error", err)
+		logging.GetLogger().Warnw("missing refresh token cookie")
 		c.JSON(http.StatusUnauthorized, Response{
 			Valid:   false,
 			Message: "رفرش توکن یافت نشد",
@@ -22,7 +22,7 @@ func RefreshTokenHandler(c *gin.Context) {
 
 	phone, err := services.ValidateRefreshToken(refreshToken)
 	if err != nil {
-		logging.GetLogger().Warnw("invalid refresh token", "error", err)
+		logging.GetLogger().Warnw("invalid refresh token")
 		c.JSON(http.StatusUnauthorized, Response{
 			Valid:   false,
 			Message: "رفرش توکن نامعتبر است",
@@ -33,7 +33,7 @@ func RefreshTokenHandler(c *gin.Context) {
 	// ۲. فرستادن مستقیم متغیر phone به دیتابیس
 	user, err := services.GetUserByPhone(phone)
 	if err != nil {
-		logging.GetLogger().Errorw("user not found for refresh token", "error", err, "phone", phone)
+		logging.GetLogger().Errorw("user not found for refresh token", "error", err, "phone", logging.MaskPhone(phone))
 
 		c.JSON(http.StatusUnauthorized, Response{
 			Valid:   false,
@@ -54,7 +54,7 @@ func RefreshTokenHandler(c *gin.Context) {
 
 	utils.SetAuthCookie(c, newAccessToken, 900) // 15 دقیقه
 
-	logging.GetLogger().Infow("access token refreshed", "phone", user.Phone)
+	logging.GetLogger().Infow("access token refreshed", "phone", logging.MaskPhone(user.Phone))
 
 	c.JSON(http.StatusOK, Response{
 		Valid:   true,

@@ -30,7 +30,9 @@ func HandleServiceError(c *gin.Context, err error) {
 		})
 
 	case errors.Is(err, services.ErrOTPGenerate):
-		logging.GetLogger().Errorw("otp generation failed", "error", err)
+		logging.GetLogger().Errorw(
+			"otp generation failed",
+		)
 		c.JSON(http.StatusInternalServerError, Response{
 			Valid:   false,
 			Message: "خطا در تولید کد تایید",
@@ -90,12 +92,11 @@ func HandleServiceError(c *gin.Context, err error) {
 		})
 
 	case errors.Is(err, services.ErrDataFetch):
-		c.JSON(http.StatusInternalServerError, Response{
-			Valid:   false,
-			Message: "خطا در دریافت اطلاعات",
-		})
-	case errors.Is(err, services.ErrDataFetch):
-		logging.GetLogger().Errorw("data fetch failed", "error", err)
+
+		logging.GetLogger().Errorw(
+			"data fetch failed",
+		)
+
 		c.JSON(http.StatusInternalServerError, Response{
 			Valid:   false,
 			Message: "خطا در دریافت اطلاعات",

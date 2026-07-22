@@ -22,7 +22,7 @@ func NewMongoMonitor(logger *zap.SugaredLogger) *event.CommandMonitor {
 			logger.Debugw("mongo command succeeded",
 				"command_name", evt.CommandName,
 				"duration_ms", evt.DurationNanos/1e6,
-				"request_id", evt.RequestID,
+				"mongo_request_id", evt.RequestID,
 				"connection_id", evt.ConnectionID,
 			)
 		},

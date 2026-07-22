@@ -49,7 +49,7 @@ func LogoutHandler(c *gin.Context) {
 	c.SetCookie("auth_token", "", -1, "/", "", true, true)
 	c.SetCookie("refresh_token", "", -1, "/", "", true, true)
 
-	logging.GetLogger().Infow("user logged out successfully", "phone", claims.Phone, "jti", jti)
+	logging.GetLogger().Infow("user logged out successfully", "phone", logging.MaskPhone(claims.Phone), "jti", "***")
 
 	c.JSON(http.StatusOK, Response{
 		Valid:   true,

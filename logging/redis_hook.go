@@ -186,11 +186,7 @@ func sanitizeRedisSetArgs(args []interface{}) []interface{} {
 
 	// value
 	if len(args) >= 3 {
-		if isSensitiveKey(key) {
-			sanitized = append(sanitized, "***")
-		} else {
-			sanitized = append(sanitized, "***")
-		}
+		sanitized = append(sanitized, "***")
 	}
 
 	// options مثل EX 120
@@ -358,8 +354,9 @@ func isSensitiveValue(value string) bool {
 		"pass",
 		"auth",
 		"secret",
-		"bearer",
 		"session",
+		"verification",
+		"phone",
 	}
 
 	for _, part := range sensitiveParts {
