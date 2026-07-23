@@ -1,14 +1,22 @@
-package metrics 
-
-
-
+package metrics
 
 import "github.com/prometheus/client_golang/prometheus"
 
-var DbCall = prometheus.NewCounterVec(
+var HttpRequestsTotal = prometheus.NewCounterVec(
+
 	prometheus.CounterOpts{
-		Name: "db_calls_total",
-		Help: "Number of database calls",
+
+		Name: "http_requests_total",
+
+		Help: "Total number of HTTP requests",
 	},
-	[]string{"operation_name", "status"},
+
+	[]string{
+
+		"path",
+
+		"method",
+
+		"status",
+	},
 )

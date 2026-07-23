@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"MarketPlace/pkg/metrics"
 	"MarketPlace/services"
 	"net/http"
 
@@ -12,11 +11,10 @@ import (
 func GetListingsHandler(c *gin.Context) {
 	listings, err := services.GetAllListings()
 	if err != nil {
-		metrics.DbCall.WithLabelValues("find_listings", "fail").Inc()
+
 		HandleServiceError(c, err)
 		return
 	}
 
-	metrics.DbCall.WithLabelValues("find_listings", "success").Inc()
 	c.JSON(http.StatusOK, listings)
 }

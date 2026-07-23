@@ -5,6 +5,7 @@ import (
 	"MarketPlace/data/db"
 	"MarketPlace/data/model"
 	"MarketPlace/logging"
+	"MarketPlace/pkg/metrics"
 	"MarketPlace/utils"
 	"fmt"
 	"time"
@@ -72,6 +73,7 @@ func SendOTP(phone string) error {
 
 	cache.MarkOTPSent(phone)
 	cache.IncrementOTPRequest(phone)
+	metrics.OtpSent.Inc()
 
 	logger.Infow(
 		"otp generated successfully",
@@ -82,12 +84,16 @@ func SendOTP(phone string) error {
 	return nil
 }
 
-
 func VerifyOTP(phone, otp string) error {
 
 	logger := logging.GetLogger()
 
 	if cache.IsPhoneBlocked(phone) {
+
+		metrics.LoginAttempts.
+			WithLabelValues("fail").
+			Inc()
+
 		logger.Warnw(
 			"phone is blocked due to failed attempts",
 			"phone",
@@ -97,9 +103,15 @@ func VerifyOTP(phone, otp string) error {
 		return ErrPhoneBlocked
 	}
 
+
 	storedOTP, err := cache.GetOTP(phone)
 
 	if err != nil {
+
+		metrics.LoginAttempts.
+			WithLabelValues("fail").
+			Inc()
+
 		logger.Warnw(
 			"otp not found or expired",
 			"phone",
@@ -114,9 +126,15 @@ func VerifyOTP(phone, otp string) error {
 
 	if storedOTP != otp {
 
+		metrics.LoginAttempts.
+			WithLabelValues("fail").
+			Inc()
+
+
 		cache.IncrementFailedAttempts(phone)
 
 		failedAttempts := cache.GetFailedAttempts(phone)
+
 
 		logger.Warnw(
 			"otp mismatch",
@@ -131,14 +149,17 @@ func VerifyOTP(phone, otp string) error {
 
 			cache.BlockPhone(phone)
 
+
 			logger.Warnw(
 				"phone blocked due to repeated otp failures",
 				"phone",
 				logging.MaskPhone(phone),
 			)
 
+
 			return ErrOTPBlocked
 		}
+
 
 		return ErrOTPInvalid
 	}
@@ -146,6 +167,11 @@ func VerifyOTP(phone, otp string) error {
 
 	cache.DeleteOTP(phone)
 	cache.ResetFailedAttempts(phone)
+
+
+	metrics.LoginAttempts.
+		WithLabelValues("success").
+		Inc()
 
 
 	logger.Infow(
@@ -160,6 +186,7 @@ func VerifyOTP(phone, otp string) error {
 
 
 
+
 func UserRole(phone string) string {
 
 	if phone == "09911732328" {
@@ -169,8 +196,6 @@ func UserRole(phone string) string {
 	return "user"
 }
 
-
-
 func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 
 	logger := logging.GetLogger()
@@ -179,9 +204,7 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 
 	var user model.User
 
-
 	err := database.Where("phone = ?", phone).First(&user).Error
-
 
 	if err == gorm.ErrRecordNotFound {
 
@@ -190,7 +213,6 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 			Role:      role,
 			CreatedAt: time.Now(),
 		}
-
 
 		if err := database.Create(&user).Error; err != nil {
 
@@ -205,7 +227,6 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 			return nil, err
 		}
 
-
 		logger.Infow(
 			"New user created",
 			"phone",
@@ -214,10 +235,8 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 			role,
 		)
 
-
 		return &user, nil
 	}
-
 
 	if err != nil {
 
@@ -232,13 +251,10 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 		return nil, err
 	}
 
-
-
 	database.Model(&user).Update(
 		"last_login",
 		time.Now(),
 	)
-
 
 	logger.Infow(
 		"User login time updated",
@@ -246,13 +262,10 @@ func UpdateOrCreateUser(phone, role string) (*model.User, error) {
 		logging.MaskPhone(phone),
 	)
 
-
-	return &user,nil
+	return &user, nil
 }
 
-
-
-func GetUserByPhone(phone string) (*model.User,error){
+func GetUserByPhone(phone string) (*model.User, error) {
 
 	logger := logging.GetLogger()
 
@@ -260,7 +273,7 @@ func GetUserByPhone(phone string) (*model.User,error){
 
 	var user model.User
 
-	if err := database.Where("phone = ?",phone).First(&user).Error; err != nil {
+	if err := database.Where("phone = ?", phone).First(&user).Error; err != nil {
 
 		logger.Errorw(
 			"failed to fetch user",
@@ -270,8 +283,8 @@ func GetUserByPhone(phone string) (*model.User,error){
 			err,
 		)
 
-		return nil,err
+		return nil, err
 	}
 
-	return &user,nil
+	return &user, nil
 }

@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"MarketPlace/pkg/metrics"
 	"MarketPlace/services"
 	"net/http"
 	"strconv"
@@ -81,12 +80,10 @@ func CreateListingHandler(c *gin.Context) {
 		UserID:       userID,
 	})
 	if err != nil {
-		metrics.DbCall.WithLabelValues("create_listing", "fail").Inc()
+
 		HandleServiceError(c, err)
 		return
 	}
-
-	metrics.DbCall.WithLabelValues("create_listing", "success").Inc()
 
 	c.JSON(http.StatusCreated, ListingResponse{
 		ID:        listing.ID,

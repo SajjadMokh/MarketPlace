@@ -1,32 +1,49 @@
 package middlewares
 
 import (
-	"fmt"
 	"strconv"
 	"time"
 
 	"MarketPlace/logging"
-	"MarketPlace/pkg/metrics" // مسیر واقعی metrics رو بذار
+	"MarketPlace/pkg/metrics"
 
 	"github.com/gin-gonic/gin"
 )
 
-// PrometheusMiddleware همه متریک‌های HTTP، DB و Login رو ثبت می‌کنه
 func PrometheusMiddleware() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		start := time.Now()                     // ⏱ زمان شروع درخواست
-		c.Next()                                // ▶️ اجرای Handler اصلی و ادامه میدل‌ویر
-		duration := time.Since(start).Seconds() // ⏱ محاسبه زمان پاسخ
 
-		path := c.FullPath() // مسیر ثبت شده در Router
+	return func(c *gin.Context) {
+
+		// Request وارد سیستم شد
+		metrics.HttpRequestsInProgress.Inc()
+		defer metrics.HttpRequestsInProgress.Dec()
+
+		start := time.Now()
+
+		// اجرای Handler
+		c.Next()
+
+		duration := time.Since(start).Seconds()
+
+		path := c.FullPath()
 		if path == "" {
-			path = c.Request.URL.Path // مسیر واقعی URL اگر FullPath خالی بود
+			path = c.Request.URL.Path
 		}
 
-		method := c.Request.Method  // متد HTTP (GET/POST/...)
-		status := c.Writer.Status() // کد وضعیت HTTP
+		method := c.Request.Method
+		status := strconv.Itoa(c.Writer.Status())
 
-		// 📝 چاپ لاگ برای دیباگ
+		// Counter
+		metrics.HttpRequestsTotal.
+			WithLabelValues(path, method, status).
+			Inc()
+
+		// Histogram
+		metrics.HttpDuration.
+			WithLabelValues(path, method, status).
+			Observe(duration)
+
+		// Debug Log
 		logging.GetLogger().Debugw(
 			"http metric recorded",
 			"path", path,
@@ -34,27 +51,5 @@ func PrometheusMiddleware() gin.HandlerFunc {
 			"status", status,
 			"duration_ms", duration*1000,
 		)
-
-		// 📊 ثبت زمان پاسخ HTTP در Prometheus
-		metrics.HttpDuration.WithLabelValues(path, method, strconv.Itoa(status)).
-			Observe(duration) // ثبت زمان پاسخ
-
-		// 🔢 ثبت تعداد درخواست‌ها (کل/نا موفق)
-		var opStatus string
-		if status >= 200 && status < 400 {
-			opStatus = "success" // موفق
-		} else {
-			opStatus = "fail" // ناموفق
-		}
-		metrics.DbCall.WithLabelValues("http_request", opStatus).Inc() // افزایش Counter
-
-		// 🔑 مثال لاگین: ثبت تعداد تلاش‌های موفق/ناموفق
-		if path == "/login" {
-			statusVal, exists := c.Get("login_status") // گرفتن وضعیت Login
-			if exists {
-				statusStr := fmt.Sprintf("%v", statusVal)
-				metrics.LoginAttempts.WithLabelValues(statusStr).Inc() // افزایش Counter
-			}
-		}
 	}
 }
