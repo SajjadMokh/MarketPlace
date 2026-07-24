@@ -1,7 +1,6 @@
 package kafka
 
 import (
-	"MarketPlace/logging"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -9,39 +8,35 @@ import (
 	"github.com/segmentio/kafka-go"
 )
 
-// Ad ساختار آگهی
-type Ad struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-}
+func PublishListingCreated(event ListingCreatedEvent) error {
 
-// ProduceAd پیام یک آگهی جدید به Kafka می‌فرسته
-func ProduceAd(ad Ad) {
 	writer := kafka.NewWriter(kafka.WriterConfig{
+
 		Brokers: []string{"localhost:9092"},
-		Topic:   "new-ads",
+
+		Topic: "listing.created",
 	})
+
 	defer writer.Close()
 
-	msg, err := json.Marshal(ad) // تبدیل به JSON
+	data, err := json.Marshal(event)
+
 	if err != nil {
-		logging.GetLogger().Errorw("❌ Error marshaling ad:", err)
-		fmt.Println("❌ Error marshaling ad:", err)
-		return
+		return err
 	}
 
-	err = writer.WriteMessages(context.Background(), // ارسال پیام
+	err = writer.WriteMessages(
+		context.Background(),
+
 		kafka.Message{
-			Key:   []byte(ad.ID),
-			Value: msg,
+
+			Key: []byte(
+				fmt.Sprintf("%d", event.ListingID),
+			),
+
+			Value: data,
 		},
 	)
-	if err != nil {
-		logging.GetLogger().Errorw("❌ Could not write message:", err)
-		fmt.Println("❌ Could not write message:", err)
-		return
-	}
 
-	logging.GetLogger().Infow("✅ Message sent successfully", "message", string(msg))
-	fmt.Println("✅ Message sent successfully:", string(msg)) // چاپ مستقیم
+	return err
 }

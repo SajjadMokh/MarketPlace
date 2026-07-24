@@ -1,88 +1,142 @@
 version: '3.8'
 
 services:
+
   # --- PostgreSQL ---
   postgres_MarketPlace:
     image: postgres:15-alpine
     container_name: postgres_MarketPlace
+
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=admin
       - POSTGRES_DB=MarketPlace_db
+
     ports:
       - "5432:5432"
+
     networks:
       - MarketPlace_network
+
     restart: unless-stopped
+
+
 
   # --- pgAdmin ---
   pgadmin_MarketPlace:
     image: dpage/pgadmin4
     container_name: pgadmin_MarketPlace
+
     environment:
       - PGADMIN_DEFAULT_EMAIL=admin@admin.com
       - PGADMIN_DEFAULT_PASSWORD=admin
+
     ports:
       - "5050:80"
+
     networks:
       - MarketPlace_network
+
     depends_on:
       - postgres_MarketPlace
+
     restart: unless-stopped
+
+
 
   # --- MongoDB ---
   mongo_MarketPlace:
     image: mongo:latest
     container_name: mongo_MarketPlace
+
     environment:
       - MONGO_INITDB_ROOT_USERNAME=admin
       - MONGO_INITDB_ROOT_PASSWORD=password123
+
     ports:
       - "27018:27017"
+
     networks:
       - MarketPlace_network
+
     restart: unless-stopped
+
+
 
   # --- Redis ---
   redis_MarketPlace:
     image: redis:alpine
     container_name: redis_MarketPlace
+
     command: redis-server --requirepass pass
+
     ports:
       - "6379:6379"
+
     networks:
       - MarketPlace_network
+
     restart: unless-stopped
+
+
 
   # --- Zookeeper ---
   zookeeper_MarketPlace:
-    image: bitnami/zookeeper:latest
+    image: confluentinc/cp-zookeeper:7.6.1
     container_name: zookeeper_MarketPlace
+
     environment:
-      - ALLOW_ANONYMOUS_LOGIN=yes
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+
+    ports:
+      - "2181:2181"
+
     networks:
       - MarketPlace_network
+
     restart: unless-stopped
+
+
 
   # --- Kafka ---
   kafka_MarketPlace:
-    image: bitnami/kafka:latest
+    image: confluentinc/cp-kafka:7.6.1
     container_name: kafka_MarketPlace
-    ports:
-      - "9092:9092"
-    environment:
-      - KAFKA_ENABLE_KRAFT=no
-      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper_MarketPlace:2181
-      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092
-      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://127.0.0.1:9092
-      - ALLOW_ANONYMOUS_LOGIN=yes
+
     depends_on:
       - zookeeper_MarketPlace
+
+    ports:
+      - "9092:9092"
+
+    environment:
+
+      KAFKA_BROKER_ID: 1
+
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper_MarketPlace:2181
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+
     networks:
       - MarketPlace_network
+
     restart: unless-stopped
 
+
+
+# -----------------
+# Network
+# -----------------
+
 networks:
+
   MarketPlace_network:
     name: MarketPlace_network
     driver: bridge

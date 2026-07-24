@@ -1,15 +1,11 @@
 package services
 
 import (
-	config "MarketPlace/config"
 	"MarketPlace/data/db"
 	"MarketPlace/data/model"
 	"MarketPlace/kafka"
 	"MarketPlace/logging"
-	"context"
 	"fmt"
-	"strconv"
-	"time"
 )
 
 type CreateListingInput struct {
@@ -55,36 +51,62 @@ func CreateListing(input CreateListingInput) (*model.Listing, error) {
 		return nil, fmt.Errorf("%w: %v", ErrListingCreate, err)
 	}
 
-	mongoClient := db.GetMongoClient()
-	collection := mongoClient.
-		Database(config.App.Mongo.Database).
-		Collection("ads")
+	// mongoClient := db.GetMongoClient()
+	// collection := mongoClient.
+	// 	Database(config.App.Mongo.Database).
+	// 	Collection("ads")
 
-	mongoAd := model.MongoListing{
-		ID:          listing.ID,
-		Title:       listing.Title,
-		Price:       listing.Price,
-		Description: listing.Description,
-		ImagePath:   listing.ImagePath,
-		Phone:       listing.Phone,
-		City:        city.Name,
-		Category:    category.Name,
-	}
+	// mongoAd := model.MongoListing{
+	// 	ID:          listing.ID,
+	// 	Title:       listing.Title,
+	// 	Price:       listing.Price,
+	// 	Description: listing.Description,
+	// 	ImagePath:   listing.ImagePath,
+	// 	Phone:       listing.Phone,
+	// 	City:        city.Name,
+	// 	Category:    category.Name,
+	// }
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	// ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// defer cancel()
 
-	if _, err := collection.InsertOne(ctx, mongoAd); err != nil {
-		logger.Errorw("failed to insert listing into mongodb", "listing_id", listing.ID, "error", err)
-	}
+	// if _, err := collection.InsertOne(ctx, mongoAd); err != nil {
+	// 	logger.Errorw("failed to insert listing into mongodb", "listing_id", listing.ID, "error", err)
+	// }
 
-	newAd := kafka.Ad{
-		ID:    strconv.Itoa(int(listing.ID)),
+	event := kafka.ListingCreatedEvent{
+
+		Event: "ListingCreated",
+
+		ListingID: listing.ID,
+
 		Title: listing.Title,
+
+		Price: listing.Price,
+
+		Description: listing.Description,
+
+		ImagePath: listing.ImagePath,
+
+		Phone: listing.Phone,
+
+		City: city.Name,
+
+		Category: category.Name,
+
+		UserID: listing.UserID,
 	}
 
-	// اگر ProduceAd error برنمی‌گرداند همین‌طوری بگذار
-	kafka.ProduceAd(newAd)
+	err := kafka.PublishListingCreated(event)
+
+	if err != nil {
+
+		logger.Errorw(
+			"failed to publish listing event",
+			"error",
+			err,
+		)
+	}
 
 	logger.Infow("listing created successfully", "listing_id", listing.ID, "user_id", listing.UserID)
 
