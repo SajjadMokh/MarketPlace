@@ -51,28 +51,6 @@ func CreateListing(input CreateListingInput) (*model.Listing, error) {
 		return nil, fmt.Errorf("%w: %v", ErrListingCreate, err)
 	}
 
-	// mongoClient := db.GetMongoClient()
-	// collection := mongoClient.
-	// 	Database(config.App.Mongo.Database).
-	// 	Collection("ads")
-
-	// mongoAd := model.MongoListing{
-	// 	ID:          listing.ID,
-	// 	Title:       listing.Title,
-	// 	Price:       listing.Price,
-	// 	Description: listing.Description,
-	// 	ImagePath:   listing.ImagePath,
-	// 	Phone:       listing.Phone,
-	// 	City:        city.Name,
-	// 	Category:    category.Name,
-	// }
-
-	// ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	// defer cancel()
-
-	// if _, err := collection.InsertOne(ctx, mongoAd); err != nil {
-	// 	logger.Errorw("failed to insert listing into mongodb", "listing_id", listing.ID, "error", err)
-	// }
 
 	event := kafka.ListingCreatedEvent{
 
